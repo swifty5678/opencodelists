@@ -3,6 +3,7 @@ from crispy_forms.layout import Submit
 from django import forms
 
 from codelists.coding_systems import CODING_SYSTEMS
+from opencodelists.forms import read_csv_upload
 
 
 class ConvertForm(forms.Form):
@@ -30,3 +31,9 @@ class ConvertForm(forms.Form):
         self.helper = FormHelper()
         self.helper.add_input(Submit("submit", "Submit"))
         super().__init__(*args, **kwargs)
+
+    def clean_csv_data(self):
+        f = self.cleaned_data["csv_data"]
+        read_csv_upload(f)
+        f.seek(0)  # the view reads it again
+        return f

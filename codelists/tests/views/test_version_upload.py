@@ -1,3 +1,5 @@
+from django.core.files.uploadedfile import SimpleUploadedFile
+
 from opencodelists.tests.assertions import assert_difference, assert_no_difference
 
 from ..helpers import csv_builder
@@ -60,3 +62,18 @@ def test_post_missing_field(client, old_style_codelist):
     assert "form" in response.context_data
     assert len(response.context_data["form"].errors) == 1
     assert "csv_data" in response.context_data["form"].errors
+
+
+def test_post_file_that_is_not_utf8(client, old_style_codelist):
+    force_login(old_style_codelist, client)
+    upload = SimpleUploadedFile("codes.csv", b"code\n\x83")
+
+    with assert_no_difference(old_style_codelist.versions.count):
+        response = client.post(
+            old_style_codelist.get_version_upload_url(),
+            data={"csv_data": upload, "coding_system_id": "snomedct"},
+        )
+
+    assert response.status_code == 200
+    errors = response.context_data["form"].errors["csv_data"]
+    assert "File could not be read" in errors[0]

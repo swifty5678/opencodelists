@@ -12,6 +12,18 @@ from codelists.models import Handle
 from .models import User
 
 
+def read_csv_upload(f):
+    """Return the text of an uploaded CSV file, or raise a ValidationError."""
+    try:
+        return f.read().decode("utf-8-sig")
+    except UnicodeDecodeError as exception:
+        raise forms.ValidationError(
+            "File could not be read. Please ensure the file contains CSV "
+            "data (not Excel, for example). It should be a text file encoded "
+            f"in the UTF-8 format. Error details: {exception}."
+        )
+
+
 class UserPasswordForm(forms.Form):
     """
     A form to let a user set their password without entering their old one.
@@ -118,14 +130,7 @@ class CodelistCreateForm(forms.Form):
 
         csv_has_header = self.cleaned_data["csv_has_header"]
 
-        try:
-            data = f.read().decode("utf-8-sig")
-        except UnicodeDecodeError as exception:
-            raise forms.ValidationError(
-                "File could not be read. Please ensure the file contains CSV "
-                "data (not Excel, for example). It should be a text file encoded "
-                f"in the UTF-8 format. Error details: {exception}."
-            )
+        data = read_csv_upload(f)
 
         # Eventually coding system version may be a selectable field, but for now it
         # just defaults to using the most recent one.

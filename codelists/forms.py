@@ -5,7 +5,11 @@ from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Submit
 from django import forms
 
-from opencodelists.forms import form_field_from_model, validate_csv_data_codes
+from opencodelists.forms import (
+    form_field_from_model,
+    read_csv_upload,
+    validate_csv_data_codes,
+)
 from opencodelists.models import Organisation, User
 
 from .coding_systems import CODING_SYSTEMS
@@ -92,7 +96,7 @@ class CSVValidationMixin:
             self.cleaned_data["coding_system_id"]
         ].get_by_release_or_most_recent()
 
-        data = self.cleaned_data["csv_data"].read().decode("utf-8-sig")
+        data = read_csv_upload(self.cleaned_data["csv_data"])
 
         reader = csv.reader(StringIO(data))
         header = next(reader)  # expected to be headers

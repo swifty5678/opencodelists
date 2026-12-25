@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from codelists.tests.helpers import csv_builder
@@ -73,3 +74,20 @@ def test_convert_to_codes_only(client, disorder_of_elbow_csv_data):
         'N06z2,"(Arthropathy NOS, of the upper arm) or (elbow arthritis NOS)"\r\n'
         "X7009,Elbow arthritis NOS\r\n"
     )
+
+
+def test_file_that_is_not_utf8(client):
+    upload = SimpleUploadedFile("codes.csv", b"code\n\x83")
+
+    response = client.post(
+        "/conversions/",
+        data={
+            "from_coding_system_id": "snomedct",
+            "to_coding_system_id": "ctv3",
+            "type": "full",
+            "csv_data": upload,
+        },
+    )
+
+    assert response.status_code == 200
+    assert "File could not be read" in response.context["form"].errors["csv_data"][0]
